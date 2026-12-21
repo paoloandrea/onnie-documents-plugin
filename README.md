@@ -28,7 +28,7 @@ The bundled skill `onnie-documents` teaches Claude the workflow: read each file 
 
 ## Tools
 
-All tools start with `onnie_`. Read-only tools search and read the documents you authorized. Write tools file the documents you handed over with «Riordina», propose new scopes, or save a description; each change can be undone in the app.
+All tools start with `onnie_`. Read-only tools search and read the documents you authorized; `onnie_note` and `onnie_ask` show the chat's progress and its questions, as buttons, in the Onnie Documents app. Write tools file the documents you handed over with «Riordina», propose new scopes, or save a description; each change can be undone in the app.
 
 ## Privacy and support
 
@@ -38,4 +38,4 @@ All tools start with `onnie_`. Read-only tools search and read the documents you
 
 ## Source
 
-The plugin is in `onnie-documents/`. `server.cjs` is generated from the Onnie Documents app, version 0.5.2; this repository is updated with each release.
+The plugin is in `onnie-documents/`. `server.cjs` is generated from the Onnie Documents app, version 0.5.3; this repository is updated with each release.

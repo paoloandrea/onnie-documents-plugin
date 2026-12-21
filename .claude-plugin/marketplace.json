@@ -10,7 +10,7 @@
       "name": "onnie-documents",
       "source": "./onnie-documents",
       "description": "Search, read and file the documents you authorize in the Onnie Documents desktop app. Everything stays on your computer.",
-      "version": "0.5.2"
+      "version": "0.5.3"
     }
   ]
 }

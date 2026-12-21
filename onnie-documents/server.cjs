@@ -34,7 +34,7 @@ var package_default = {
   name: "onnie-documents",
   productName: "Onnie Documents",
   author: "Queria Srl",
-  version: "0.5.2",
+  version: "0.5.3",
   description: "Archivio personale per Mac e Windows",
   private: true,
   type: "module",
@@ -48,7 +48,7 @@ var package_default = {
     mcp: "node src/mcp.js",
     test: "npm run test:unit && npm run test:desktop",
     build: 'electron-packager . --out=dist --overwrite --no-asar --ignore="^/(test|docs|dist|scripts|[.]agents)|^/connectors/(claude|chatgpt|gemini)/(?!server[.]cjs$)" --app-bundle-id=app.onnie.documents --extend-info=scripts/info.plist --icon=assets/documents',
-    "test:desktop": "node test/assistant.js && node test/desktop.js && node test/personal.js && node test/drag.js && node test/menus.js && node test/invisible.js && node test/tidy-desktop.js && node test/chat-desktop.js && node test/progress-desktop.js && node test/scopes-desktop.js && node test/quit-desktop.js",
+    "test:desktop": "node test/assistant.js && node test/desktop.js && node test/personal.js && node test/drag.js && node test/menus.js && node test/invisible.js && node test/tidy-desktop.js && node test/chat-desktop.js && node test/progress-desktop.js && node test/turn-desktop.js && node test/scopes-desktop.js && node test/quit-desktop.js",
     plugins: "node scripts/plugins.mjs",
     model: "node scripts/model.mjs",
     icons: "bash scripts/icons.sh",
@@ -36628,7 +36628,8 @@ function documentsClient({ address, token, connector }) {
     const response = await fetch(address + "/v1/" + route, {
       method: "POST",
       redirect: "error",
-      signal: AbortSignal.timeout(route === "archive" ? 18e4 : 1e4),
+      // A page without text is read again while the chat waits; a question waits for the button.
+      signal: AbortSignal.timeout({ archive: 18e4, page: 3e4, ask: 5e4 }[route] ?? 1e4),
       headers: {
         authorization: "Bearer " + token,
         "content-type": "application/json",
@@ -36657,7 +36658,9 @@ function documentsClient({ address, token, connector }) {
     show: (id) => request("show", { id }),
     suggest: (input2) => request("suggest", input2),
     proposeScope: (input2) => request("scopes/propose", input2),
-    organize: (input2) => request("organize", input2)
+    organize: (input2) => request("organize", input2),
+    note: (input2) => request("note", input2),
+    ask: (input2) => request("ask", input2)
   };
 }
 
@@ -36685,7 +36688,7 @@ var client = () => documentsClient({
 });
 var stale = Number(process.versions.node.split(".")[0]) < 20 && "Questo connettore richiede Node 20 o successivo ed \xE8 stato avviato con Node " + process.versions.node + ". Chiedi alla persona di aggiornare Node oppure, per Claude Desktop, di premere Aggiorna in Onnie Documents, Impostazioni \u203A Chat collegata.";
 var offline = "Onnie Documents non risponde o l\u2019accesso non \xE8 attivo. Chiedi alla persona di aprire Onnie Documents sullo stesso computer, trascinare i file in Da riordinare e premere Riordina con questa chat: si apre una nuova chat gi\xE0 collegata. Non riprovare finch\xE9 non conferma.";
-var scopeGuide = " Con scope documents, domain deve essere uno degli ambiti in scopes di onnie_connection_status. Se nessuno va bene o sono meno di tre, fai alla persona, qui in chat, al massimo tre domande brevi, poi proponi gli ambiti mancanti con onnie_propose_scope: da 3 a 8 in tutto, al massimo 12 confermati. I file proposti per un ambito nuovo aspettano che la persona lo confermi in Documents, dove arrivano solo le decisioni: le domande restano in chat.";
+var scopeGuide = " Con scope documents, domain deve essere uno degli ambiti in scopes di onnie_connection_status. Se nessuno va bene o sono meno di tre, chiedi alla persona al massimo tre cose, una alla volta, con onnie_ask, poi proponi gli ambiti mancanti con onnie_propose_scope: da 3 a 8 in tutto, al massimo 12 confermati. I file proposti per un ambito nuovo aspettano che la persona lo confermi in Documents. La persona segue il lavoro in Onnie Documents: all\u2019inizio, ogni pochi file e alla fine scrivi l\xEC in una riga che cosa stai facendo con onnie_note. Ogni scelta che ti serve chiedila con onnie_ask, mai in chat: una domanda alla volta, da 2 a 4 risposte brevi. Non chiedere mai come leggere i file (OCR, formati, conversioni, estrazione del testo): ci pensa Onnie Documents, segui quello che risponde onnie_read_page. Chiudi ogni messaggio con una riga che dica alla persona dove guardare e che cosa aspettare, per esempio \xABSegui il lavoro in Onnie Documents\xBB o \xABRispondi in Onnie Documents\xBB.";
 var titles = {
   connection_status: "Stato della connessione",
   pending_documents: "Documenti da esaminare",
@@ -36700,6 +36703,8 @@ var titles = {
   analyze_documents: "Analizza documenti",
   prepare_claim: "Prepara rimborso",
   find_passages: "Trova passaggi",
+  note: "Scrivi in Onnie Documents",
+  ask: "Chiedi una scelta in Onnie Documents",
   view_frame: "Guarda immagine",
   save_description: "Salva descrizione",
   organize_document: "Organizza documento"
@@ -36832,7 +36837,7 @@ serveStdio(() => {
     );
     tool(
       "propose_scope",
-      "Solo se nessun ambito esistente va bene. Proponi un ambito nuovo con nome breve (massimo 40 caratteri), regola in parole semplici e motivo. Prima fai alla persona, qui in chat, al massimo tre domande brevi su come usa i documenti. La persona conferma in Documents; fino ad allora i file proposti per questo ambito restano in attesa. Al massimo 12 ambiti: se sono gi\xE0 12 proponi di unirne due o di allargare una regola.",
+      "Solo se nessun ambito esistente va bene. Proponi un ambito nuovo con nome breve (massimo 40 caratteri), regola in parole semplici e motivo. Prima chiedi alla persona, con onnie_ask e una domanda alla volta, al massimo tre cose su come usa i documenti. La persona conferma in Documents; fino ad allora i file proposti per questo ambito restano in attesa. Al massimo 12 ambiti: se sono gi\xE0 12 proponi di unirne due o di allargare una regola.",
       external_exports.object({
         name: external_exports.string().trim().min(1).max(40),
         rule: external_exports.string().trim().min(1).max(300),
@@ -36843,6 +36848,22 @@ serveStdio(() => {
       // A chat that fills every field sends "" for no alternative: that means none.
       (input2) => client().proposeScope({ ...input2, alternative: input2.alternative || null }),
       false
+    );
+    tool(
+      "note",
+      "Scrive in Onnie Documents, in una riga, che cosa stai facendo o che cosa hai capito: la persona la legge nell\u2019app mentre lavori. Usalo all\u2019inizio, ogni pochi file e alla fine. Frasi semplici, senza copiare il testo dei documenti.",
+      external_exports.object({ text: external_exports.string().trim().min(1).max(240) }).strict(),
+      (input2) => client().note(input2)
+    );
+    tool(
+      "ask",
+      "Chiede alla persona una scelta in Onnie Documents, che viene in primo piano: una domanda breve e da 2 a 4 risposte brevi, che diventano pulsanti. Usalo per ogni decisione invece di chiedere in chat, una domanda alla volta. Attende fino a 40 secondi. Se answered \xE8 true continua con choice. Se \xE8 false scrivi solo il testo di instruction e fermati. Non fare domande tecniche su come leggere i file.",
+      external_exports.object({
+        question: external_exports.string().trim().min(1).max(200),
+        options: external_exports.array(external_exports.string().trim().min(1).max(60)).min(2).max(4),
+        why: external_exports.string().trim().max(200).default("")
+      }).strict(),
+      (input2) => client().ask(input2)
     );
     const store = (input2) => documentsClient(readSession("inbox-" + role)).archive(input2);
     if (role === "chatgpt")
