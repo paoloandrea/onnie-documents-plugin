@@ -38,4 +38,4 @@ All tools start with `onnie_`. Read-only tools search and read the documents you
 
 ## Source
 
-The plugin is in `onnie-documents/`. `server.cjs` is generated from the Onnie Documents app, version 0.5.1; this repository is updated with each release.
+The plugin is in `onnie-documents/`. `server.cjs` is generated from the Onnie Documents app, version 0.5.2; this repository is updated with each release.

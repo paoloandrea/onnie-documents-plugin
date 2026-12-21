@@ -34,7 +34,7 @@ var package_default = {
   name: "onnie-documents",
   productName: "Onnie Documents",
   author: "Queria Srl",
-  version: "0.5.1",
+  version: "0.5.2",
   description: "Archivio personale per Mac e Windows",
   private: true,
   type: "module",
@@ -89,7 +89,9 @@ var version = package_default.version;
 if (!/^(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})$/.test(version) || version.split(".").some((n) => Number(n) > 65535))
   throw Error("Versione non valida");
 var artifacts = {
+  // The ZIP feeds the self-update (Squirrel.Mac takes only ZIPs); people download the disk image.
   mac: `Onnie-Documents-${version}-mac-arm64.zip`,
+  disk: `Onnie-Documents-${version}-mac-arm64.dmg`,
   windows: `Onnie-Documents-${version}-windows-x64.zip`,
   claude: "Onnie-Documents-Claude.mcpb",
   chatgpt: "Onnie-Documents-ChatGPT.zip",
